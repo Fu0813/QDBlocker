@@ -28,7 +28,10 @@
             </intent-filter>
         </activity>
         <activity android:name=".NetworkProbeActivity" android:exported="true" />
-        <activity android:name=".CaptureControlActivity" android:exported="true" />
+        <activity android:name=".CaptureControlActivity" android:exported="false" />
+        <!-- The official PCAPdroid APK declares and holds this signature permission. -->
+        <receiver android:name=".CaptureStoppedReceiver" android:exported="true"
+            android:permission="com.emanuelef.remote_capture.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
         <activity android:name=".PhoneSetupActivity" android:exported="false" />
         <provider
             android:name=".ProbeProvider"

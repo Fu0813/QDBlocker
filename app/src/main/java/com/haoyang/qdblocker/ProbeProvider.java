@@ -18,20 +18,31 @@ public final class ProbeProvider extends ContentProvider {
         String[] packages = getContext().getPackageManager().getPackagesForUid(uid);
         boolean own = uid == Process.myUid();
         boolean phone = packages != null && Arrays.asList(packages).contains(PhoneBridge.PACKAGE) && PhoneBridge.isOfficial(getContext());
-        if ("network_config".equals(method) || "network_event".equals(method)) {
+        if ("network_config".equals(method) || "network_event".equals(method) || "network_page".equals(method)) {
             if (!own && !phone) throw new SecurityException("Only the official phone plugin may access network rules");
             Bundle result = new Bundle();
             if ("network_config".equals(method)) {
                 result.putString("rules", ProbeStore.prefs(getContext()).getString("blacklist", ""));
                 result.putBoolean("enabled", ProbeStore.prefs(getContext()).getBoolean("network_enabled", true));
                 result.putBoolean("paragraphs", ProbeStore.prefs(getContext()).getBoolean("paragraph_enabled", true));
+                result.putBoolean("page_diagnostics", ProbeStore.prefs(getContext()).getBoolean("diagnostics", true));
+            } else if ("network_page".equals(method)) {
+                if (extras != null && ProbeStore.prefs(getContext()).getBoolean("diagnostics", true)) {
+                    ProbeStore.append(getContext(), "MESSAGE_PAGE pg=" + extras.getInt("page", 0)
+                            + " http=" + extras.getInt("status", 0) + " received=" + extras.getInt("received", -1)
+                            + " hidden=" + extras.getInt("removed", 0) + " no_author=" + extras.getInt("missing_author", -1));
+                }
             } else if (extras != null) {
                 String kind = extras.getString("kind", "");
                 int removed = Math.max(0, Math.min(2000, extras.getInt("removed", 0)));
                 if (Arrays.asList("ready", "filtered", "paragraph_filtered", "alive", "tls_ready", "tls_failed", "upstream_failed", "message_request").contains(kind)) {
                     long now = System.currentTimeMillis();
                     android.content.SharedPreferences prefs = ProbeStore.prefs(getContext());
-                    android.content.SharedPreferences.Editor edit = prefs.edit().putLong("network_last_event", now);
+                    android.content.SharedPreferences.Editor edit = prefs.edit().putLong("network_last_event", now)
+                            .putLong("script_contact_elapsed", android.os.SystemClock.elapsedRealtime());
+                    if ("ready".equals(kind)) {
+                        edit.putLong("script_starts", prefs.getLong("script_starts", 0) + 1);
+                    }
                     if (removed > 0) edit.putLong("network_filtered_total", prefs.getLong("network_filtered_total", 0) + removed);
                     edit.apply();
                     if (!"alive".equals(kind)) ProbeStore.append(getContext(), "PHONE_FILTER " + kind + " removed=" + removed);

@@ -45,7 +45,7 @@ public final class MainActivity extends Activity {
 
         LinearLayout probe = card("01   手机屏蔽");
         status = label("", 14, INK); probe.addView(status);
-        TextView intro = label("通过 PCAPdroid 和手机端插件处理原版起点，无需电脑或 Root。支持评论和 @ 消息，以及已适配的阅读段评。回复者命中黑名单时保留主评论；主评论作者命中时隐藏其讨论串。整页被屏蔽时可能提前停止加载。", 14, MUTED);
+        TextView intro = label("首次使用请先完成插件设置。以后点一键启动，PCAPdroid 会自动启动手机端插件。", 14, MUTED);
         intro.setPadding(0, dp(10), 0, dp(6)); probe.addView(intro);
         Switch enabled = new Switch(this); enabled.setText("启用黑名单过滤");
         enabled.setChecked(ProbeStore.prefs(this).getBoolean("network_enabled", true));
@@ -59,8 +59,12 @@ public final class MainActivity extends Activity {
             ProbeStore.prefs(this).edit().putBoolean("paragraph_enabled", checked).apply();
             Toast.makeText(this, "已保存，约 2 秒后重新打开段评生效", Toast.LENGTH_SHORT).show();
         }); probe.addView(paragraphs);
-        Button control = button("开启 / 检查 / 停止屏蔽"); probe.addView(control);
-        control.setOnClickListener(v -> startActivity(new Intent(this, CaptureControlActivity.class)));
+        Button start = button("一键启动并打开起点"); probe.addView(start);
+        start.setOnClickListener(v -> startActivity(new Intent(this, CaptureControlActivity.class)
+                .putExtra("action", "start_reader")));
+        Button control = button("检查 / 停止屏蔽"); probe.addView(control);
+        control.setOnClickListener(v -> startActivity(new Intent(this, CaptureControlActivity.class)
+                .putExtra("action", "check")));
         Button setup = button("插件设置与导出脚本"); probe.addView(setup);
         setup.setOnClickListener(v -> startActivity(new Intent(this, PhoneSetupActivity.class)));
         Switch diagnostics = new Switch(this); diagnostics.setText("记录诊断信息");
